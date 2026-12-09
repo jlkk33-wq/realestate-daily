@@ -79,7 +79,7 @@ dt = lambda o: f"{o['dealYear']}-{int(o['dealMonth']):02d}-{int(o['dealDay']):02
 
 def main():
     months = month_list(MONTHS)
-    tr, rd, rg, tr_all = [], [], [], []
+    tr, rd, rg, tr_all, gj_tr = [], [], [], [], []
     for i, ym in enumerate(months):
         t = fetch("RTMSDataSvcAptTrade", "11230", ym)
         tr_all += t
@@ -87,6 +87,7 @@ def main():
         rd += [o for o in fetch("RTMSDataSvcAptRent", "11230", ym) if o.get("umdNm") == "장안동"]
         if i < GJ_MONTHS:
             rg += [o for o in fetch("RTMSDataSvcAptRent", "11215", ym) if o.get("umdNm") in ("구의동", "광장동")]
+        gj_tr += [o for o in fetch("RTMSDataSvcAptTrade", "11215", ym) if o.get("umdNm") in ("구의동", "광장동")]
         print(ym, len(tr), len(rd), len(rg), flush=True)
 
     def ptype(o):
@@ -125,6 +126,31 @@ def main():
                 r["dongDirect"] += 1
     indicators = [ind[k] for k in sorted(ind)]
 
+    # 넓은 관찰 범위: 동대문구 전체(최근 4개월) + 광진구 구의·광장동(최근 6개월) 매매 실거래
+    cut_ddm = months[3]   # 최근 4개월
+    cut_gj = months[5]    # 최근 6개월
+    def row(o, gu):
+        return {"date": dt(o), "gu": gu, "dong": o.get("umdNm", ""), "apt": o.get("aptNm", ""),
+                "area": round(num(o.get("excluUseAr")), 2), "floor": int(num(o.get("floor"))),
+                "price": int(num(o.get("dealAmount"))), "buildYear": int(num(o.get("buildYear"))),
+                "canceled": "Y" if o.get("cdealType") else "N"}
+    ym_of = lambda o: f"{o['dealYear']}{int(o['dealMonth']):02d}"
+    area_deals = [row(o, "동대문구") for o in tr_all if ym_of(o) >= cut_ddm] + \
+                 [row(o, "광진구") for o in gj_tr if ym_of(o) >= cut_gj]
+    area_deals.sort(key=lambda x: x["date"], reverse=True)
+
+    # 지역별 84㎡대(78~86㎡) 월별 매매 중위가 (해제 제외)
+    def monthly_med(rows):
+        g = {}
+        for o in rows:
+            if o.get("cdealType") or not (78 <= num(o.get("excluUseAr")) <= 86):
+                continue
+            g.setdefault(dt(o)[:7], []).append(num(o.get("dealAmount")))
+        return {k: (int(statistics.median(v)), len(v)) for k, v in g.items()}
+    series = {"동대문구": monthly_med(tr_all), "장안동": monthly_med(tr), "구의·광장동": monthly_med(gj_tr),
+              "관심 3단지": monthly_med([o for o in tr if o.get("aptNm") in TARGETS])}
+    area_stats = [{"region": r, "month": m, "median": v[0], "n": v[1]} for r, d in series.items() for m, v in sorted(d.items())]
+
     vc = {}
     for o in tr:
         if not o.get("cdealType"):
@@ -150,7 +176,7 @@ def main():
     if len(deals) < 150 or len(jeonse) < 150 or len(volume) < 18:
         sys.exit(f"건수가 너무 적어 저장하지 않음: deals={len(deals)} jeonse={len(jeonse)} volume={len(volume)}")
 
-    for name, rows in [("deals", deals), ("jeonse", jeonse), ("volume", volume), ("gwangjin", gwangjin), ("indicators", indicators)]:
+    for name, rows in [("deals", deals), ("jeonse", jeonse), ("volume", volume), ("gwangjin", gwangjin), ("indicators", indicators), ("area_deals", area_deals), ("area_stats", area_stats)]:
         with open(os.path.join(OUT, name + ".json"), "w", encoding="utf-8") as f:
             json.dump(rows, f, ensure_ascii=False)
     with open(os.path.join(OUT, "meta.json"), "w", encoding="utf-8") as f:

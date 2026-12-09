@@ -12,8 +12,8 @@
 <title>내 부동산 데일리</title>
 <style>
 :root{--bg:#faf9f5;--panel:#fff;--fg:#1f1e1c;--muted:#6b6862;--line:#e6e3da;--accent:#2f5d50;--ok:#2e7d4f;--bad:#c0392b;
-  --c0:#2f6fb0;--c1:#d97757;--c2:#5a9e6f;--grid:#ecebe6}
-@media (prefers-color-scheme:dark){:root{--bg:#1c1b19;--panel:#262523;--fg:#ecebe6;--muted:#a19e96;--line:#3a3935;--accent:#7fb5a3;--ok:#6cc08b;--bad:#ef7b6c;--c0:#6ea8e0;--c1:#e8956f;--c2:#7fc495;--grid:#33322e}}
+  --c0:#2f6fb0;--c1:#d97757;--c2:#5a9e6f;--c3:#8a6fb0;--grid:#ecebe6}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1b19;--panel:#262523;--fg:#ecebe6;--muted:#a19e96;--line:#3a3935;--accent:#7fb5a3;--ok:#6cc08b;--bad:#ef7b6c;--c0:#6ea8e0;--c1:#e8956f;--c2:#7fc495;--c3:#b39ddb;--grid:#33322e}}
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--fg);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR",sans-serif;-webkit-text-size-adjust:100%}
 header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 12px) 16px 10px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
@@ -71,6 +71,13 @@ input.f{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--l
 .brief .sec{margin-top:10px}.brief .sec b{font-size:13px}.brief .sec p{margin:3px 0 0;font-size:13px;line-height:1.6}
 .brief details{margin-top:10px;font-size:13px}.brief summary{color:var(--accent);cursor:pointer}
 .brief .disc{font-size:11px;color:var(--muted);margin:12px 0 0;line-height:1.5}
+.feed{border-color:var(--accent)}
+.feed .it{display:grid;grid-template-columns:22px 1fr;gap:2px 8px;padding:8px 0;border-top:1px solid var(--line);font-size:13px;line-height:1.5}
+.feed .it:first-child{border-top:0}.feed .it .ic{font-size:15px}.feed .it b{font-weight:600}.feed .it .s{grid-column:2;color:var(--muted);font-size:12px}
+.feed .it.tap{cursor:pointer}
+.linkbtn{background:none;border:0;color:var(--accent);font-size:12.5px;padding:8px 0 0;cursor:pointer}
+nav button{position:relative}nav button.has::after{content:'';position:absolute;top:7px;left:calc(50% + 8px);width:8px;height:8px;border-radius:50%;background:var(--bad)}
+.tag.nw{border-color:var(--bad);color:var(--bad);font-weight:600}
 .err{background:#fdecea;color:#8a1f11;border-radius:10px;padding:10px;font-size:13px}
 @media (min-width:640px){.cards3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.cards3 .card{margin:0}.cards3 .kv{grid-template-columns:1fr}.mk{grid-template-columns:repeat(3,1fr)}}
 </style>
@@ -85,6 +92,11 @@ input.f{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--l
   <div id="err"></div>
 
   <section id="tab-home">
+    <div class="card feed" id="feedCard">
+      <h3>새 소식 <span class="muted" id="feedSince" style="font-weight:400;font-size:11.5px"></span></h3>
+      <div id="feedList"></div>
+      <button class="linkbtn" id="feedDone" hidden>모두 확인했어요</button>
+    </div>
     <div class="card sig" id="sigCard">
       <h3>오늘의 시장 신호등 <span class="muted" style="font-weight:400;font-size:11.5px">매수자 입장 · 자동 판정</span></h3>
       <p class="sigsum" id="sigSum">—</p>
@@ -119,6 +131,13 @@ input.f{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--l
 
   <section id="tab-deals" hidden>
     <div class="chips seg" id="chipArea"></div>
+    <div id="areaWide" hidden>
+      <h2 id="wideTitle">동대문구 전체 매매 실거래</h2>
+      <p class="sub" id="wideSub"></p>
+      <div class="chips" id="chipADong"></div>
+      <div class="chips" id="chipASize"></div>
+      <div class="card list" id="wideList"></div>
+    </div>
     <div id="areaJangan">
       <h2>장안동 관심 단지 실거래</h2>
       <div class="chips" id="chipKind"></div>
@@ -136,6 +155,9 @@ input.f{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--l
 
   <section id="tab-analysis" hidden>
     <div class="chips" id="chipTypeAna"></div>
+    <h2>지역별 84㎡ 매매가 비교</h2>
+    <p class="sub">월별 중위가(억) · 관심 단지가 주변보다 얼마나 비싼지 보는 차트예요</p>
+    <div class="card"><div class="chart" id="chRegion"></div><p class="sub" id="regionNote" style="margin:8px 0 0"></p></div>
     <h2>층별 매매가 (최근 12개월)</h2>
     <p class="sub">저층 1~5층 · 중층 6~15층 · 고층 16층 이상 · 해제 제외 중위가(억), 괄호는 건수</p>
     <div class="card tw"><table class="tbl" id="floorTbl"></table></div>
@@ -221,8 +243,8 @@ input.f{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--l
 
 <script>
 const APTS = ['장안힐스테이트', '래미안장안2차', '장안현대홈타운1차'];
-const COLORS = ['var(--c0)', 'var(--c1)', 'var(--c2)'];
-const S = { kind: '전체', apt: '전체', dong: '전체', type: '84', area: '장안동' };
+const COLORS = ['var(--c0)', 'var(--c1)', 'var(--c2)', 'var(--c3)'];
+const S = { kind: '전체', apt: '전체', dong: '전체', type: '84', area: '관심 단지', adong: '전체', asize: '84㎡대' };
 const TL = () => S.type === '84' ? '84㎡' : '59㎡';
 const DT = () => D.deals.filter((d) => d.type === S.type);
 const JT = () => D.jeonse.filter((d) => d.type === S.type);
@@ -240,7 +262,7 @@ const budget = () => ({ buy: store.get('budgetBuy'), jeonse: store.get('budgetJe
 
 async function load() {
   const names = ['deals', 'jeonse', 'volume', 'gwangjin', 'market', 'meta'];
-  const optional = ['indicators', 'listings', 'market_auto', 'briefing'];
+  const optional = ['indicators', 'listings', 'market_auto', 'briefing', 'area_deals', 'area_stats'];
   const v = Date.now();
   try {
     const res = await Promise.all(names.map((n) => fetch(`data/${n}.json?v=${v}`).then((r) => { if (!r.ok) throw new Error(n); return r.json(); })));
@@ -270,7 +292,7 @@ function render() {
   const B = budget();
   document.querySelectorAll('.budgetNote').forEach((n) => { const v = B[n.dataset.k]; n.textContent = v ? ` · 점선은 예산 ${v}억` : ''; });
   document.querySelectorAll('.typeLabel').forEach((n) => { n.textContent = TL(); });
-  renderHome(B); renderDeals(); renderAnalysis(B); renderMarket(); renderGJ(B);
+  renderFeed(); renderHome(B); renderDeals(); renderAnalysis(B); renderRegion(); renderMarket(); renderGJ(B);
   $('bBuy').value = B.buy ?? ''; $('bJeonse').value = B.jeonse ?? '';
 }
 
@@ -401,7 +423,8 @@ function dealRow(d, wk) {
   const r = el('div', 'row');
   const t = el('div', 't', d.apt);
   if (d.note) t.append(el('span', d.note === '해제' ? 'tag cx' : 'tag', d.note));
-  if (d.date >= wk) t.append(el('span', 'tag new', '신규'));
+  if (SEEN.isNew(dkey(d.kind, d))) t.append(el('span', 'tag nw', 'NEW'));
+  else if (d.date >= wk) t.append(el('span', 'tag new', '최근'));
   r.append(t, el('div', 'amt', `${d.kind} ${f2(eok(d.amt))}억`));
   r.append(el('div', 'm', `${d.date} · ${d.area.toFixed(1)}㎡ · ${d.floor}층`), el('div'));
   return r;
@@ -412,9 +435,113 @@ function chips(box, opts, key, onChange, isOn, setter) {
   opts.forEach((o) => { const on = isOn ? isOn(o) : S[key] === o; const b = el('button', on ? 'on' : '', o); b.onclick = () => { setter ? setter(o) : (S[key] = o); onChange(); }; box.append(b); });
 }
 
+/* ---- 넓은 관찰 범위 ---- */
+const sizeOk = (a, sz) => sz === '전체' || (sz === '84㎡대' ? a >= 78 && a <= 86 : sz === '59㎡대' ? a >= 54 && a <= 66 : a > 86);
+function renderWide() {
+  const gu = S.area === '동대문구' ? '동대문구' : '광진구';
+  const all = (D.area_deals || []).filter((d) => d.gu === gu);
+  const dongs = [...new Set(all.map((d) => d.dong))].sort((a, b) => all.filter((x) => x.dong === b).length - all.filter((x) => x.dong === a).length);
+  if (!['전체', ...dongs].includes(S.adong)) S.adong = '전체';
+  chips($('chipADong'), ['전체', ...dongs.slice(0, 12)], 'adong', renderDeals);
+  chips($('chipASize'), ['전체', '59㎡대', '84㎡대', '대형'], 'asize', renderDeals);
+  const rows = all.filter((d) => (S.adong === '전체' || d.dong === S.adong) && sizeOk(d.area, S.asize));
+  const nNew = rows.filter((d) => SEEN.isNew(dkey('A', d))).length;
+  $('wideTitle').textContent = gu === '동대문구' ? '동대문구 전체 매매 실거래' : '광진구 구의·광장동 매매 실거래';
+  $('wideSub').textContent = `${gu === '동대문구' ? '최근 4개월' : '최근 6개월'} · ${rows.length}건` + (nNew ? ` · 새로 들어온 거래 ${nNew}건` : '') + ' · 금액은 매매가';
+  const box = $('wideList'); box.replaceChildren();
+  if (!rows.length) box.append(el('p', 'muted', '조건에 맞는 거래가 없어요.'));
+  const wk = kstDate(7);
+  rows.slice(0, 200).forEach((d) => {
+    const r = el('div', 'row'); const t = el('div', 't', d.apt);
+    if (d.canceled === 'Y') t.append(el('span', 'tag cx', '해제'));
+    if (SEEN.isNew(dkey('A', d))) t.append(el('span', 'tag nw', 'NEW')); else if (d.date >= wk) t.append(el('span', 'tag new', '최근'));
+    r.append(t, el('div', 'amt', f2(eok(d.price)) + '억'));
+    r.append(el('div', 'm', `${d.date} · ${d.dong} · ${d.area.toFixed(1)}㎡ · ${d.floor}층 · ${d.buildYear}년`), el('div'));
+    box.append(r);
+  });
+}
+
+/* ---- 새 소식: 지난 방문 이후 바뀐 것 ---- */
+const dkey = (k, d) => `${k}|${d.date}|${d.apt}|${d.area}|${d.floor}|${d.price ?? d.deposit ?? d.amt}`;
+const SEEN = {
+  snap: null, set: new Set(), loaded: false,
+  load() { try { this.snap = JSON.parse(localStorage.getItem('seen_v1') || 'null'); } catch (e) { this.snap = null; } this.set = new Set(this.snap ? this.snap.keys : []); this.loaded = true; },
+  isNew(k) { return !!this.snap && !this.set.has(k); },
+  current() {
+    const keys = D.deals.map((d) => dkey('매매', { ...d, amt: d.price })).concat(D.jeonse.map((d) => dkey('전세', { ...d, amt: d.deposit })))
+      .concat((D.area_deals || []).map((d) => dkey('A', d)));
+    const A = D.market_auto, w = A && A.rone && A.rone.sale['동대문구'];
+    const sg = signals().filter((x) => !x.key.startsWith('전세'));
+    return { at: new Date().toISOString(), keys, weekly: w ? w[w.length - 1].date : null, base: A && A.ecos ? (A.ecos.baseRateLatest || {}).v : null,
+      briefing: D.briefing ? D.briefing.date : null, sig: sg.map((x) => x.level).join('') };
+  },
+  save() { if (!D) return; try { localStorage.setItem('seen_v1', JSON.stringify(this.current())); } catch (e) {} },
+};
+
+function renderFeed() {
+  if (!SEEN.loaded) SEEN.load();
+  const list = $('feedList'); list.replaceChildren();
+  const add = (ic, html, sub, onTap) => { const it = el('div', 'it' + (onTap ? ' tap' : '')); it.append(el('span', 'ic', ic)); const b = el('span'); html.forEach((x) => b.append(typeof x === 'string' ? x : x)); it.append(b); if (sub) it.append(el('span', 's', sub)); if (onTap) it.onclick = onTap; list.append(it); };
+  const bold = (t) => el('b', null, t);
+  const snap = SEEN.snap, now = SEEN.current();
+  const go = (tab, area) => () => { if (area) S.area = area; show(tab); };
+  if (!snap) {
+    $('feedSince').textContent = '처음 방문';
+    const wk = kstDate(7), recent = (D.area_deals || []).filter((d) => d.date >= wk && d.canceled === 'N');
+    add('👋', ['지금부터 열 때마다 ', bold('지난번 이후 바뀐 것'), '만 여기 모아드려요.'], '새 실거래, 주간 시세, 금리, 브리핑, 신호등 변화');
+    if (recent.length) add('🏘️', ['최근 7일 계약된 동대문·광진 매매 ', bold(recent.length + '건')], '실거래 탭에서 보기', go('deals', '동대문구'));
+    $('feedDone').hidden = true; markTabs(0); return;
+  }
+  const t = new Date(snap.at), ago = Math.round((Date.now() - t) / 36e5);
+  $('feedSince').textContent = '지난 방문 ' + (ago < 1 ? '방금 전' : ago < 24 ? `${ago}시간 전` : `${Math.round(ago / 24)}일 전`) + ' 이후';
+  let n = 0;
+  // 관심 단지
+  const mine = allDealsAll().filter((d) => SEEN.isNew(dkey(d.kind, d)));
+  if (mine.length) { n++; add('🔔', ['관심 단지 새 실거래 ', bold(mine.length + '건')], mine.slice(0, 3).map((d) => `${d.apt} ${d.type}㎡ ${d.floor}층 ${d.kind} ${f2(eok(d.amt))}억`).join(' · '), go('deals', '관심 단지')); }
+  // 넓은 범위
+  const wide = (D.area_deals || []).filter((d) => SEEN.isNew(dkey('A', d)));
+  const wd = wide.filter((d) => d.gu === '동대문구'), wg = wide.filter((d) => d.gu === '광진구');
+  if (wd.length) { n++; const j = wd.filter((d) => d.dong === '장안동').length; add('🏘️', ['동대문구 새 매매 ', bold(wd.length + '건'), j ? ` (장안동 ${j}건)` : ''], wd.slice(0, 2).map((d) => `${d.apt} ${d.area.toFixed(0)}㎡ ${f2(eok(d.price))}억`).join(' · '), go('deals', '동대문구')); }
+  if (wg.length) { n++; add('🌉', ['구의·광장동 새 매매 ', bold(wg.length + '건')], wg.slice(0, 2).map((d) => `${d.apt} ${d.area.toFixed(0)}㎡ ${f2(eok(d.price))}억`).join(' · '), go('deals', '광진구 매매')); }
+  // 주간 시세
+  const A = D.market_auto;
+  if (now.weekly && now.weekly !== snap.weekly && A && A.rone) { n++; const c = (r) => { const s = A.rone.sale[r] || []; return s.length ? sgn(s[s.length - 1].chg) + '%' : '—'; }; add('📈', ['주간 시세 발표 ', bold(now.weekly + ' 기준')], `서울 ${c('서울')} · 동대문 ${c('동대문구')} · 광진 ${c('광진구')}`, go('market')); }
+  // 금리
+  if (now.base != null && snap.base != null && now.base !== snap.base) { n++; add('🏦', ['기준금리 ', bold(`${snap.base.toFixed(2)}% → ${now.base.toFixed(2)}%`)], '시장 탭에서 금리 추이 보기', go('market')); }
+  // 브리핑
+  if (now.briefing && now.briefing !== snap.briefing) { n++; add('📝', ['새 주간 브리핑 ', bold(now.briefing)], D.briefing.headline, () => { $('briefCard').scrollIntoView({ behavior: 'smooth' }); }); }
+  // 신호등
+  if (snap.sig && now.sig !== snap.sig) { n++; const cnt = (s, ch) => s.split('').filter((x) => x === ch).length; add('🚦', ['시장 신호등이 바뀌었어요'], `🟢${cnt(snap.sig, 'g')}·🔴${cnt(snap.sig, 'r')} → 🟢${cnt(now.sig, 'g')}·🔴${cnt(now.sig, 'r')}`, () => { $('sigCard').scrollIntoView({ behavior: 'smooth' }); }); }
+  if (!n) {
+    const wk = kstDate(7), recent = (D.area_deals || []).filter((d) => d.date >= wk && d.canceled === 'N');
+    add('✅', ['지난 방문 이후 새 소식은 없어요.'], '실거래는 보통 계약 후 2~4주 뒤 평일에 신고돼요. 주간 시세는 매주 목요일, 브리핑은 금요일에 나와요.');
+    if (recent.length) add('🏘️', ['참고: 최근 7일 계약된 동대문·광진 매매 ', bold(recent.length + '건')], '실거래 탭에서 보기', go('deals', '동대문구'));
+  }
+  $('feedDone').hidden = !n;
+  markTabs(mine.length + wide.length);
+}
+function allDealsAll() {
+  return D.deals.map((d) => ({ ...d, kind: '매매', amt: d.price })).concat(D.jeonse.map((d) => ({ ...d, kind: '전세', amt: d.deposit })));
+}
+function markTabs(newDeals) { document.querySelectorAll('nav button[data-tab="deals"]').forEach((b) => b.classList.toggle('has', newDeals > 0)); }
+
+function renderRegion() {
+  const st = D.area_stats; const box = $('chRegion');
+  if (!st || !st.length) { box.replaceChildren(el('p', 'muted', '다음 자동 갱신 후부터 표시돼요.')); $('regionNote').textContent = ''; return; }
+  const names = ['관심 3단지', '장안동', '동대문구', '구의·광장동'];
+  const rows = st.filter((r) => r.month >= kstDate(365).slice(0, 7)).map((r) => ({ apt: r.region, month: r.month, v: eok(r.median), n: r.n }));
+  lineChart(box, rows, budget().buy, { names, unit: '억', fmt: (v) => v.toFixed(2) });
+  const last = (n) => { const a = st.filter((r) => r.region === n && r.n >= 3).slice(-3); return a.length ? med(a.map((r) => r.median)) : null; };
+  const m = last('관심 3단지'), d = last('동대문구'), g = last('구의·광장동');
+  $('regionNote').textContent = m && d ? `최근 3개월 기준 관심 3단지 84㎡는 동대문구 평균보다 ${f2(eok(m - d))}억 ${m >= d ? '비싸요' : '싸요'}` + (g ? ` · 구의·광장동은 ${f2(eok(g))}억 수준이에요.` : '.') : '';
+}
+
 function renderDeals() {
-  chips($('chipArea'), ['장안동', '광진구 전세'], null, renderDeals, (o) => o.startsWith(S.area), (o) => { S.area = o.slice(0, 3); });
-  $('areaJangan').hidden = S.area !== '장안동'; $('areaGJ').hidden = S.area === '장안동';
+  const areas = ['관심 단지'].concat(D.area_deals ? ['동대문구', '광진구 매매'] : []).concat(['광진구 전세']);
+  chips($('chipArea'), areas, 'area', renderDeals);
+  $('areaJangan').hidden = S.area !== '관심 단지'; $('areaGJ').hidden = S.area !== '광진구 전세';
+  $('areaWide').hidden = !(S.area === '동대문구' || S.area === '광진구 매매');
+  if (!$('areaWide').hidden) renderWide();
   typeChips($('chipTypeDeals'));
   chips($('chipKind'), ['전체', '매매', '전세'], 'kind', renderDeals);
   chips($('chipApt'), ['전체', ...APTS], 'apt', renderDeals);
@@ -634,7 +761,9 @@ $('save').addEventListener('click', () => {
   if (D) render();
 });
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => D && render(), 200); });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') load(); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { SEEN.loaded = false; load(); } else SEEN.save(); });
+addEventListener('pagehide', () => SEEN.save());
+$('feedDone').addEventListener('click', () => { SEEN.save(); SEEN.load(); render(); });
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 const start = location.hash.slice(1);
 if (['home', 'deals', 'analysis', 'market', 'set'].includes(start)) show(start);
